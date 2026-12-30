@@ -154,6 +154,26 @@ describe("rel=me / rel=author — identity links", () => {
   }
 });
 
+describe("RSS — feed autodiscovery", () => {
+  const feedUrl = `${SITE}/rss.xml`;
+
+  for (const [label, page] of [
+    ["homepage", ""],
+    ["an entry page", "why-is-writing-important"],
+    ["/posts/", "posts"],
+  ]) {
+    test(`${label} advertises the site-wide feed`, () => {
+      const parsed = parsePage(page);
+      assert.ok(hasRelToken(parsed, feedUrl, "alternate"), `no rel=alternate feed link on ${label}`);
+      assert.equal(parsed["rel-urls"][feedUrl].type, "application/rss+xml");
+    });
+  }
+
+  test("the advertised feed is built", () => {
+    assert.ok(existsSync(join(DIST, "rss.xml")));
+  });
+});
+
 describe("Webmention — endpoint discovery", () => {
   // A sending site fetches one of our pages and looks for these to know where
   // to POST. Without them nobody can notify us that they linked here.
