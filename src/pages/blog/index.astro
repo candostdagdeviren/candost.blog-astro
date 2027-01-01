@@ -2,6 +2,7 @@
 import { Search } from "../../components/Search";
 import { sortPostsByDate } from "../../utils/sortPostsByDate";
 import { getAllContent } from "../../utils/getAllContent";
+import { toSearchEntries } from "../../utils/toSearchEntries";
 import IndexPage from "../../layouts/IndexPage.astro";
 
 let all = await getAllContent();
@@ -23,7 +24,7 @@ let sortedContent = sortPostsByDate(all);
         They are not meant to be advice. Instead, they are ideas I learned or discovered in my experiences.
       </p>
       <p class="text-sm italic mb-1">Click a post title below to jump to that post.</p>
-      <Search client:only="solid-js" posts={sortedContent} />
+      <Search client:only="solid-js" posts={toSearchEntries(sortedContent)} />
     </div>
 
     <div class="mb-8 flex flex-wrap gap-3">
