@@ -1,4 +1,5 @@
 import { webmention } from "../consts";
+import { readEnv } from "./readEnv";
 import { fetchWebmentions } from "./webmentionFetch";
 import { normalizeTarget, type Webmention } from "./webmentionFormat";
 
@@ -13,14 +14,6 @@ import { normalizeTarget, type Webmention } from "./webmentionFormat";
 export * from "./webmentionFormat";
 
 const DEFAULT_API = "https://webmention.io/api/mentions.jf2";
-
-// import.meta.env covers .env files loaded by Vite; process.env covers CI and
-// Netlify build environment variables.
-const readEnv = (name: keyof ImportMetaEnv): string | undefined => {
-  const fromVite = import.meta.env?.[name];
-  const fromNode = typeof process !== "undefined" ? process.env?.[name] : undefined;
-  return fromVite || fromNode || undefined;
-};
 
 const load = async (): Promise<Map<string, Webmention[]>> => {
   const grouped = new Map<string, Webmention[]>();

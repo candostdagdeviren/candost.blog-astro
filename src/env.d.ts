@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly WEBMENTION_IO_TOKEN?: string;
   /** Overrides the webmention.io API base, for pointing a build at fixtures. */
   readonly WEBMENTION_IO_API?: string;
+  /** Readwise Books public token; without it /logbook/ shows no books. */
+  readonly READWISE_BOOKS_PUBLIC_TOKEN?: string;
 }
 
 interface ImportMeta {

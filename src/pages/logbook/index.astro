@@ -1,28 +1,87 @@
 ---
 import IndexPage from "../../layouts/IndexPage.astro";
 import { logbook } from "../../consts";
+import { fetchBooks } from "../../utils/booksFetch";
 import { fetchFilms } from "../../utils/letterboxdFetch";
 import { formatDate } from "../../utils/formatDate";
+import { readEnv } from "../../utils/readEnv";
 import { safeExternalUrl } from "../../utils/webmentionFormat";
 
 const profileUrl = `https://letterboxd.com/${logbook.letterboxdUsername}/`;
-const films = await fetchFilms({
-  username: logbook.letterboxdUsername,
-  limit: logbook.listSize,
-});
+const books = {
+  profileId: logbook.readwiseProfileId,
+  token: readEnv("READWISE_BOOKS_PUBLIC_TOKEN"),
+};
+
+const [reading, finished, films] = await Promise.all([
+  // No list size here: everything on this shelf is being read right now.
+  fetchBooks({ ...books, shelf: "currently_reading", limit: 50 }),
+  fetchBooks({
+    ...books,
+    shelf: "finished",
+    limit: logbook.listSize,
+    finishedSince: logbook.booksFinishedSince,
+  }),
+  fetchFilms({ username: logbook.letterboxdUsername, limit: logbook.listSize }),
+]);
 ---
 
 <IndexPage
   frontmatter={{
     comment: false,
     title: "Logbook",
-    description: "Films I watched recently.",
+    description: "Books I am reading and films I watched recently.",
   }}
 >
   <h1 class="text-3xl mb-5 font-bold">Logbook.</h1>
-  <p class="mb-5">Films I watched recently.</p>
+  <p class="mb-5">Books I am reading and films I watched recently.</p>
 
   <div class="divider-horizontal"></div>
+
+  <section aria-labelledby="reading" class="mb-10">
+    <h2 id="reading" class="text-xl font-bold mb-4">Reading now</h2>
+    {reading === null && <p class="mb-4">The list couldn't be loaded this time.</p>}
+    {reading?.length === 0 && <p class="mb-4">Nothing at the moment.</p>}
+    {
+      reading?.length > 0 && (
+        <ul class="space-y-4 mb-4">
+          {reading.map((book) => (
+            <li>
+              <strong>{book.title}</strong>
+              {book.author && <span> by {book.author}</span>}
+              {book.startedDate && (
+                <p class="text-sm">
+                  Started on <time datetime={book.startedDate}>{book.startedDate}</time>
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+
+  <section aria-labelledby="finished" class="mb-10">
+    <h2 id="finished" class="text-xl font-bold mb-4">Recently finished</h2>
+    {finished === null && <p class="mb-4">The list couldn't be loaded this time.</p>}
+    {finished?.length === 0 && <p class="mb-4">Nothing finished yet.</p>}
+    {
+      finished?.length > 0 && (
+        <ul class="space-y-4 mb-4">
+          {finished.map((book) => (
+            <li>
+              <strong>{book.title}</strong>
+              {book.author && <span> by {book.author}</span>}
+              <p class="text-sm">
+                Finished on <time datetime={book.finishedDate}>{book.finishedDate}</time>
+                {book.rating !== undefined && <span> · Rated {book.rating} out of 5</span>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
 
   <section aria-labelledby="films">
     <h2 id="films" class="text-xl font-bold mb-4">Recently watched</h2>
