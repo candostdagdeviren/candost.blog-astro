@@ -119,6 +119,10 @@ export const footerLinks = [
         href: "/now/",
       },
       {
+        name: "Logbook",
+        href: "/logbook/",
+      },
+      {
         name: "Guestbook",
         href: "/guestbook/",
         target: "_self",
@@ -213,6 +217,18 @@ export const webmention = {
 
 export const webmentionEndpoint = `https://webmention.io/${webmention.domain}/webmention`;
 export const webmentionPingback = `https://webmention.io/${webmention.domain}/xmlrpc`;
+
+/**
+ * Logbook: recent films, read while the site is being built.
+ *
+ * letterboxdUsername {string} the public RSS feed of this member is shown
+ * listSize {number} entries per list; the Letterboxd feed itself appears to
+ *   carry only the latest 10 diary entries
+ */
+export const logbook = {
+  letterboxdUsername: "candosten",
+  listSize: 10,
+};
 
 /**
  * Comment Feature

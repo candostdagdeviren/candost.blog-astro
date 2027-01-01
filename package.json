@@ -33,6 +33,7 @@
     "astro-expressive-code": "^0.44.0",
     "astro-robots-txt": "^1.0.0",
     "dayjs": "^1.11.21",
+    "fast-xml-parser": "^5.10.1",
     "hastscript": "^9.0.1",
     "markdown-it": "^14.3.0",
     "remark-directive": "^4.0.0",
