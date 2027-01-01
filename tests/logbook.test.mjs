@@ -8,6 +8,8 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseBooks, fetchBooks } from "../src/utils/booksFetch.ts";
+import { assertRefreshComplete, REFRESH_MARKER } from "../src/utils/logbookRefresh.ts";
+import refresh, { config, marker } from "../netlify/functions/logbook-refresh.mjs";
 import { parseFilms, fetchFilms } from "../src/utils/letterboxdFetch.ts";
 
 const film = ({ title, watched, rating = "", rewatch = "No", year = "2024" }) => `
@@ -217,6 +219,52 @@ describe("fetchBooks — never rejects", () => {
     await fetchBooks({ ...options, token: "the-\ntoken", warn: (m) => warnings.push(m) });
     assert.equal(warnings.length, 1);
     assert.doesNotMatch(warnings[0], /the-\s*token/);
+  });
+});
+
+describe("weekly rebuild", () => {
+  test("a missing source stops the weekly rebuild and names the source", () => {
+    assert.throws(
+      () => assertRefreshComplete({ reading: [], films: null }, REFRESH_MARKER),
+      /could not load films\./,
+    );
+  });
+
+  test("empty lists are fine", () => {
+    assertRefreshComplete({ reading: [], films: [] }, REFRESH_MARKER);
+  });
+
+  test("every other build goes through with a source missing", () => {
+    assertRefreshComplete({ films: null }, undefined);
+    assertRefreshComplete({ films: null }, "some other hook");
+  });
+
+  test("the function runs weekly and sends the marker the build looks for", async (t) => {
+    assert.match(config.schedule, /^\d+ \d+ \* \* [0-6]$/);
+    assert.equal(marker, REFRESH_MARKER);
+
+    process.env.LOGBOOK_BUILD_HOOK_URL = "https://hook.example/SECRET";
+    t.after(() => delete process.env.LOGBOOK_BUILD_HOOK_URL);
+    const sent = t.mock.method(globalThis, "fetch", async () => new Response("", { status: 200 }));
+    await refresh();
+    assert.equal(sent.mock.callCount(), 1);
+    const [url, init] = sent.mock.calls[0].arguments;
+    assert.equal(url, "https://hook.example/SECRET");
+    assert.equal(init.method, "POST");
+    assert.equal(init.body, marker);
+  });
+
+  test("a failing or missing hook is an error that does not show the URL", async (t) => {
+    await assert.rejects(refresh(), /is not set/);
+
+    process.env.LOGBOOK_BUILD_HOOK_URL = "https://hook.example/SECRET";
+    t.after(() => delete process.env.LOGBOOK_BUILD_HOOK_URL);
+    t.mock.method(globalThis, "fetch", async () => new Response("", { status: 404 }));
+    await assert.rejects(refresh(), (error) => {
+      assert.match(error.message, /404/);
+      assert.doesNotMatch(error.message, /SECRET/);
+      return true;
+    });
   });
 });
 
