@@ -70,6 +70,9 @@ if (title === site.title) {
   <link href={webmentionEndpoint} rel="webmention" />
   <link href={webmentionPingback} rel="pingback" />
 
+  <!-- Feed autodiscovery: lets readers find the site-wide feed from any page URL. -->
+  <link rel="alternate" type="application/rss+xml" title={site.title} href={new URL("/rss.xml", Astro.site).href} />
+
   <link rel="sitemap" href="/sitemap-0.xml" />
   <title>{title} | {site.title}</title>
 
