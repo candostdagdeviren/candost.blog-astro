@@ -7,6 +7,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { parseBooks, fetchBooks } from "../src/utils/booksFetch.ts";
 import { parseFilms, fetchFilms } from "../src/utils/letterboxdFetch.ts";
 
 const film = ({ title, watched, rating = "", rewatch = "No", year = "2024" }) => `
@@ -110,11 +111,132 @@ describe("fetchFilms — never rejects", () => {
   });
 });
 
+const book = (extra = {}) => ({
+  id: 1,
+  title: "Middlemarch",
+  subtitle: "A Study of Provincial Life",
+  author: "George Eliot",
+  status: "finished",
+  started_reading_at: "2026-12-02T19:40:00Z",
+  finished_reading_at: "2026-12-20T21:05:00Z",
+  rating: 4.5,
+  review: "SECRET REVIEW",
+  product: null,
+  ...extra,
+});
+const finishedShelf = { shelf: "finished", finishedSince: "2026-12-14" };
+
+describe("parseBooks", () => {
+  test("keeps only the allowed fields", () => {
+    assert.deepEqual(parseBooks({ results: [book()] }, finishedShelf), [
+      {
+        title: "Middlemarch",
+        author: "George Eliot",
+        startedDate: "2026-12-02",
+        finishedDate: "2026-12-20",
+        rating: 4.5,
+      },
+    ]);
+  });
+
+  test("drops every other shelf", () => {
+    const results = ["want_to_read", "did_not_finish", "interested", "paused", "currently_reading"]
+      .map((status) => book({ status }));
+    assert.deepEqual(parseBooks({ results }, finishedShelf), []);
+  });
+
+  test("leaves out books finished before the cutoff or without a date", () => {
+    const results = [
+      book({ title: "On the day", finished_reading_at: "2026-12-14T00:00:00Z" }),
+      book({ title: "Import day", finished_reading_at: "2026-12-13T23:59:59Z" }),
+      book({ title: "No date", finished_reading_at: null }),
+    ];
+    assert.deepEqual(parseBooks({ results }, finishedShelf).map((b) => b.title), ["On the day"]);
+  });
+
+  test("lists the latest finished book first and treats a rating of 0 as unrated", () => {
+    const results = [
+      book({ title: "Earlier", finished_reading_at: "2026-12-15T10:00:00Z", rating: 0 }),
+      book({ title: "Later", finished_reading_at: "2026-12-30T10:00:00Z" }),
+    ];
+    const books = parseBooks({ results }, { ...finishedShelf, limit: 2 });
+    assert.deepEqual(books.map((b) => b.title), ["Later", "Earlier"]);
+    assert.equal(books[1].rating, undefined);
+  });
+
+  test("copes with missing author, dates and rating, and skips untitled books", () => {
+    const empty = { author: null, started_reading_at: null, finished_reading_at: null, rating: null };
+    const results = [
+      book({ status: "currently_reading", ...empty }),
+      book({ status: "currently_reading", title: null }),
+    ];
+    const books = parseBooks({ results }, { shelf: "currently_reading" });
+    assert.equal(books.length, 1);
+    assert.equal(books[0].author, undefined);
+    assert.equal(books[0].startedDate, undefined);
+  });
+});
+
+describe("fetchBooks — never rejects", () => {
+  const options = { profileId: 1, token: "the-token", ...finishedShelf };
+
+  test("asks for one shelf and sends the token as a header, not in the URL", async () => {
+    let url, headers;
+    const books = await fetchBooks({
+      ...options,
+      fetchImpl: async (u, init) => {
+        url = new URL(u);
+        headers = init.headers;
+        return Response.json({ results: [book()], next: null });
+      },
+    });
+    assert.equal(url.searchParams.get("status"), "finished");
+    assert.ok(!url.href.includes("the-token"));
+    assert.equal(headers["Books-Public-Token"], "the-token");
+    assert.equal(books.length, 1);
+  });
+
+  test("without a token nothing is requested", async () => {
+    const warnings = [];
+    const fetchImpl = () => assert.fail("should not fetch");
+    const books = await fetchBooks({
+      ...options, token: undefined, fetchImpl, warn: (m) => warnings.push(m),
+    });
+    assert.equal(books, null);
+    assert.match(warnings[0], /READWISE_BOOKS_PUBLIC_TOKEN/);
+  });
+
+  for (const [label, fetchImpl] of [
+    ["a 401", respond("{}", { status: 401 })],
+    ["a 403", respond("{}", { status: 403 })],
+    ["invalid JSON", respond("<html>")],
+    ["an unknown shape", respond("{\"books\":[]}")],
+    ["an unreachable host", async () => { throw new Error("ENOTFOUND"); }],
+  ]) {
+    test(`${label} gives null and a warning`, async () => {
+      const warnings = [];
+      assert.equal(await fetchBooks({ ...options, fetchImpl, warn: (m) => warnings.push(m) }), null);
+      assert.equal(warnings.length, 1);
+    });
+  }
+
+  test("never writes the token to the log", async () => {
+    const warnings = [];
+    // The real fetch rejects this header before any request is made, and
+    // quotes the value in its error.
+    await fetchBooks({ ...options, token: "the-\ntoken", warn: (m) => warnings.push(m) });
+    assert.equal(warnings.length, 1);
+    assert.doesNotMatch(warnings[0], /the-\s*token/);
+  });
+});
+
 describe("/logbook/ — built page", () => {
   // Has to hold with and without network access, so it checks the frame only.
   const html = readFileSync(new URL("../dist/logbook/index.html", import.meta.url), "utf-8");
 
   test("is built and links to the full diary", () => {
+    assert.match(html, /Recently finished/);
+    assert.match(html, /https:\/\/readwise\.io\/books\/@candost"/);
     assert.match(html, /Recently watched/);
     assert.match(html, /https:\/\/letterboxd\.com\/candosten\//);
   });

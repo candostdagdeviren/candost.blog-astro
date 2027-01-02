@@ -219,15 +219,25 @@ export const webmentionEndpoint = `https://webmention.io/${webmention.domain}/we
 export const webmentionPingback = `https://webmention.io/${webmention.domain}/xmlrpc`;
 
 /**
- * Logbook: recent films, read while the site is being built.
+ * Logbook: finished books and recent films, read while the site is being built.
+ * The same Readwise account provides the books being read on /now/.
  *
  * letterboxdUsername {string} the public RSS feed of this member is shown
  * listSize {number} entries per list; the Letterboxd feed itself appears to
  *   carry only the latest 10 diary entries
+ * readwiseProfileId {number} account id in the Readwise Books public feed. Not
+ *   a secret; the token that goes with it is READWISE_BOOKS_PUBLIC_TOKEN
+ * readwiseUsername {string} for the link to the profile, which Readwise only
+ *   shows to people who are signed in there
+ * booksFinishedSince {string} YYYY-MM-DD, books finished earlier are left out.
+ *   Many older books carry the day they were imported as their finish date
  */
 export const logbook = {
   letterboxdUsername: "candosten",
   listSize: 10,
+  readwiseProfileId: 126620,
+  readwiseUsername: "candost",
+  booksFinishedSince: "2026-12-14",
 };
 
 /**
