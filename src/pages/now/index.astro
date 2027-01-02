@@ -1,9 +1,23 @@
 ---
 import IndexPage from "../../layouts/IndexPage.astro";
 import { formatDate } from "../../utils/formatDate";
+import { logbook } from "../../consts";
+import { fetchBooks } from "../../utils/booksFetch";
+import { assertRefreshComplete } from "../../utils/logbookRefresh";
+import { readEnv } from "../../utils/readEnv";
 import * as now from './now.md';
 
 let {Content, frontmatter} = now;
+
+const reading = await fetchBooks({
+  profileId: logbook.readwiseProfileId,
+  token: readEnv("READWISE_BOOKS_PUBLIC_TOKEN"),
+  shelf: "currently_reading",
+  // Not logbook.listSize: everything on this shelf is being read right now.
+  limit: 50,
+});
+
+assertRefreshComplete({ reading });
 ---
 
 <IndexPage frontmatter={frontmatter}>
@@ -26,5 +40,23 @@ let {Content, frontmatter} = now;
     }
 
     <Content/>
+
+    {/* Left out entirely when there is nothing to show: the page is complete without it. */}
+    {reading && reading.length > 0 && (
+      <section aria-labelledby="currently-reading">
+        <h2 id="currently-reading">Books I'm Reading Right Now</h2>
+        <ul>
+          {reading.map((book) => (
+            <li>
+              <strong>{book.title}</strong>
+              {book.author && <span> by {book.author}</span>}
+              {book.startedDate && (
+                <span>, started on <time datetime={book.startedDate}>{book.startedDate}</time></span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
   </article>
 </IndexPage>

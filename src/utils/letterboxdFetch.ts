@@ -41,34 +41,48 @@ const isCalendarDate = (value: unknown): value is string =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(new Date(value).getTime());
 
-/** Throws on a document that is not an RSS feed. */
+/**
+ * Throws on a document that is not an RSS feed, and on one whose diary entries
+ * can no longer be read. Treating the latter as an empty diary would let a
+ * change on Letterboxd's side replace a good list with "nothing logged yet".
+ */
 export const parseFilms = (xml: string, limit: number = 10): Film[] => {
   const channel = parser.parse(xml, true)?.rss?.channel;
   if (channel === undefined) throw new Error("not an RSS feed");
 
-  const items: Record<string, string>[] = channel.item ?? [];
+  const items: Record<string, string | undefined>[] = channel.item ?? [];
 
-  return (
+  const films = (
     items
       // The feed also carries lists, which have no watched date.
-      .filter((item) => item["letterboxd:filmTitle"] && isCalendarDate(item["letterboxd:watchedDate"]))
+      .flatMap((item) => {
+        const title = item["letterboxd:filmTitle"];
+        const watchedDate = item["letterboxd:watchedDate"];
+        return title && isCalendarDate(watchedDate) ? [{ item, title, watchedDate }] : [];
+      })
       // Fields are picked one by one so that review text, which sits in
       // <description> as HTML, never reaches a page.
-      .map((item) => {
-        const rating = Number.parseFloat(item["letterboxd:memberRating"]);
+      .map(({ item, title, watchedDate }) => {
+        const rating = Number.parseFloat(item["letterboxd:memberRating"] ?? "");
         return {
-          title: item["letterboxd:filmTitle"],
+          title,
           year: item["letterboxd:filmYear"] || undefined,
-          watchedDate: item["letterboxd:watchedDate"],
+          watchedDate,
           rating: Number.isNaN(rating) ? undefined : rating,
           rewatch: item["letterboxd:rewatch"] === "Yes",
           url: item.link || undefined,
         };
       })
       // The feed is ordered by when a film was logged, not when it was watched.
+      // Films watched on the same day keep that order, latest logged first.
       .sort((a, b) => b.watchedDate.localeCompare(a.watchedDate))
       .slice(0, limit)
   );
+
+  if (films.length === 0 && items.some((item) => item.guid?.startsWith?.("letterboxd-watch-"))) {
+    throw new Error("the feed has diary entries, but none could be read");
+  }
+  return films;
 };
 
 /**

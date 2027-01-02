@@ -67,7 +67,14 @@ describe("parseFilms", () => {
   });
 
   test("drops lists and entries without a usable date", () => {
-    assert.deepEqual(parseFilms(feed(list, film({ title: "Bad", watched: "2026-99-99" }))), []);
+    assert.deepEqual(parseFilms(feed(list)), []);
+    const xml = feed(list, film({ title: "Bad", watched: "2026-99-99" }), film({ title: "Good", watched: "2026-04-21" }));
+    assert.deepEqual(parseFilms(xml).map((f) => f.title), ["Good"]);
+  });
+
+  test("diary entries that can no longer be read are an error, not an empty diary", () => {
+    const renamed = feed(film({ title: "Dune", watched: "2026-04-21" })).replaceAll("letterboxd:", "lb:");
+    assert.throws(() => parseFilms(renamed), /none could be read/);
   });
 
   test("an empty feed is an empty list", () => {
@@ -154,6 +161,16 @@ describe("parseBooks", () => {
       book({ title: "No date", finished_reading_at: null }),
     ];
     assert.deepEqual(parseBooks({ results }, finishedShelf).map((b) => b.title), ["On the day"]);
+  });
+
+  test("lists the latest finished book first and treats a rating of 0 as unrated", () => {
+    const results = [
+      book({ title: "Earlier", finished_reading_at: "2026-12-15T10:00:00Z", rating: 0 }),
+      book({ title: "Later", finished_reading_at: "2026-12-30T10:00:00Z" }),
+    ];
+    const books = parseBooks({ results }, { ...finishedShelf, limit: 2 });
+    assert.deepEqual(books.map((b) => b.title), ["Later", "Earlier"]);
+    assert.equal(books[1].rating, undefined);
   });
 
   test("copes with missing author, dates and rating, and skips untitled books", () => {
@@ -255,6 +272,7 @@ describe("weekly rebuild", () => {
   });
 
   test("a failing or missing hook is an error that does not show the URL", async (t) => {
+    delete process.env.LOGBOOK_BUILD_HOOK_URL;
     await assert.rejects(refresh(), /is not set/);
 
     process.env.LOGBOOK_BUILD_HOOK_URL = "https://hook.example/SECRET";
@@ -273,8 +291,8 @@ describe("/logbook/ — built page", () => {
   const html = readFileSync(new URL("../dist/logbook/index.html", import.meta.url), "utf-8");
 
   test("is built and links to the full diary", () => {
-    assert.match(html, /Reading now/);
     assert.match(html, /Recently finished/);
+    assert.match(html, /https:\/\/readwise\.io\/books\/@candost"/);
     assert.match(html, /Recently watched/);
     assert.match(html, /https:\/\/letterboxd\.com\/candosten\//);
   });

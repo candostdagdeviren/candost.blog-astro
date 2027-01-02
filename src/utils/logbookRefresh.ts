@@ -1,9 +1,9 @@
 /**
- * Keeps the last good logbook online when the weekly rebuild goes wrong.
+ * Keeps the last good lists online when the weekly rebuild goes wrong.
  *
  * Most builds publish the owner's own writing, so a source being down must not
- * stop them. The weekly rebuild exists only to refresh the logbook: publishing
- * it with a list missing would replace a good page with a worse one. Failing
+ * stop them. The weekly rebuild exists only to refresh /logbook/ and the books on
+ * /now/: publishing it with a list missing would replace a good page with a worse one. Failing
  * that build leaves the previous deploy in place.
  */
 

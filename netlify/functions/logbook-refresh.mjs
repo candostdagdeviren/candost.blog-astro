@@ -1,5 +1,5 @@
 /**
- * Rebuilds the site once a week so /logbook/ picks up new books and films.
+ * Rebuilds the site once a week so /logbook/ and /now/ pick up new books and films.
  *
  * Netlify runs scheduled functions in UTC, and only on the published deploy.
  */
@@ -15,6 +15,10 @@ export default async () => {
   const hook = process.env.LOGBOOK_BUILD_HOOK_URL;
   if (!hook) throw new Error("[logbook] LOGBOOK_BUILD_HOOK_URL is not set.");
 
-  const response = await fetch(hook, { method: "POST", body: marker });
+  const response = await fetch(hook, {
+    method: "POST",
+    body: marker,
+    signal: AbortSignal.timeout(10_000),
+  });
   if (!response.ok) throw new Error(`[logbook] the build hook responded ${response.status}.`);
 };
