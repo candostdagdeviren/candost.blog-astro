@@ -28,7 +28,7 @@ pnpm only — `preinstall` enforces it, and npm/yarn lockfiles are gitignored. N
 - `src/pages/` — file-based routes, roughly one index per collection, plus per-collection `rss.xml.ts` feeds.
 - `src/utils/` — small pure helpers. `getAllContent.ts` aggregates every collection for listings and feeds; `getPostUrl.ts` owns the canonical URL shape (posts live at the site root, every other collection is prefixed by its name). Both need updating when a collection is added.
 - `src/utils/getWebmentions.ts` + `webmentionFetch.ts` + `webmentionFormat.ts` — received webmentions, fetched once per build. Deliberately cannot fail a build; mentions are an enhancement, not content.
-- `src/utils/booksFetch.ts` — reading and finished shelves for `/logbook/`, from the Readwise Books public feed (the Books app, not Reader). Cannot fail a build; it returns `null` without a token or when the feed is unreachable.
+- `src/utils/booksFetch.ts` — finished books for `/logbook/` and current ones for `/now/`, from the Readwise Books public feed (the Books app, not Reader). Cannot fail a build; it returns `null` without a token or when the feed is unreachable.
 - `src/utils/letterboxdFetch.ts` — recent films for `/logbook/`, from the public Letterboxd RSS feed. Cannot fail a build; it returns `null` when the feed is unreachable.
 - `src/remarkPlugin/` — custom remark plugins (asides, collapse, reset), wired up in `astro.config.mjs`.
 - `src/consts.ts` — site-wide config: nav, footer, `rel="me"` identity links, feature toggles.
@@ -61,4 +61,4 @@ In markdown, indent nested code snippets by 2 spaces (not 0 or 4).
 
 ## Environment
 
-`.env` is gitignored; `.env.example` lists what's needed. Two tokens are read today, both optional: `WEBMENTION_IO_TOKEN` (webmention.io) and `READWISE_BOOKS_PUBLIC_TOKEN` (books on `/logbook/`). Builds work without them — webmentions come back empty and the logbook says the books could not be loaded.
+`.env` is gitignored; `.env.example` lists what's needed. Two tokens are read today, both optional: `WEBMENTION_IO_TOKEN` (webmention.io) and `READWISE_BOOKS_PUBLIC_TOKEN` (books on `/logbook/` and `/now/`). Builds work without them — webmentions come back empty, the logbook says the books could not be loaded, and `/now/` leaves its list out.

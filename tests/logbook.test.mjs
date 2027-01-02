@@ -154,6 +154,16 @@ describe("parseBooks", () => {
     assert.deepEqual(parseBooks({ results }, finishedShelf).map((b) => b.title), ["On the day"]);
   });
 
+  test("lists the latest finished book first and treats a rating of 0 as unrated", () => {
+    const results = [
+      book({ title: "Earlier", finished_reading_at: "2026-12-15T10:00:00Z", rating: 0 }),
+      book({ title: "Later", finished_reading_at: "2026-12-30T10:00:00Z" }),
+    ];
+    const books = parseBooks({ results }, { ...finishedShelf, limit: 2 });
+    assert.deepEqual(books.map((b) => b.title), ["Later", "Earlier"]);
+    assert.equal(books[1].rating, undefined);
+  });
+
   test("copes with missing author, dates and rating, and skips untitled books", () => {
     const empty = { author: null, started_reading_at: null, finished_reading_at: null, rating: null };
     const results = [
@@ -225,8 +235,8 @@ describe("/logbook/ — built page", () => {
   const html = readFileSync(new URL("../dist/logbook/index.html", import.meta.url), "utf-8");
 
   test("is built and links to the full diary", () => {
-    assert.match(html, /Reading now/);
     assert.match(html, /Recently finished/);
+    assert.match(html, /https:\/\/readwise\.io\/books\/@candost"/);
     assert.match(html, /Recently watched/);
     assert.match(html, /https:\/\/letterboxd\.com\/candosten\//);
   });

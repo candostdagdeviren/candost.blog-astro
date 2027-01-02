@@ -62,9 +62,15 @@ export const parseBooks = (
         author: text(book.author),
         startedDate: calendarDate(book.started_reading_at),
         finishedDate: calendarDate(book.finished_reading_at),
-        rating: typeof book.rating === "number" ? book.rating : undefined,
+        // The lowest rating is 0.25, so a 0 could only mean unrated.
+        rating: typeof book.rating === "number" && book.rating > 0 ? book.rating : undefined,
       }))
       .filter((book) => !finishedSince || (book.finishedDate ?? "") >= finishedSince)
+      // Requested in this order too; sorting keeps the limit below correct if
+      // the API ever ignores that.
+      .sort((a, b) =>
+        shelf === "finished" ? (b.finishedDate ?? "").localeCompare(a.finishedDate ?? "") : 0,
+      )
       .slice(0, limit)
   );
 };
