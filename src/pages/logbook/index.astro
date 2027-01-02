@@ -4,6 +4,7 @@ import { logbook } from "../../consts";
 import { fetchBooks } from "../../utils/booksFetch";
 import { fetchFilms } from "../../utils/letterboxdFetch";
 import { formatDate } from "../../utils/formatDate";
+import { assertRefreshComplete } from "../../utils/logbookRefresh";
 import { readEnv } from "../../utils/readEnv";
 import { safeExternalUrl } from "../../utils/webmentionFormat";
 
@@ -21,6 +22,8 @@ const [finished, films] = await Promise.all([
   }),
   fetchFilms({ username: logbook.letterboxdUsername, limit: logbook.listSize }),
 ]);
+
+assertRefreshComplete({ finished, films });
 ---
 
 <IndexPage
@@ -31,7 +34,7 @@ const [finished, films] = await Promise.all([
   }}
 >
   <h1 class="text-3xl mb-5 font-bold">Logbook.</h1>
-  <p class="mb-5">Books I finished and films I watched recently.</p>
+  <p class="mb-5">Books I finished and films I watched recently. Updated once a week.</p>
 
   <div class="divider-horizontal"></div>
 
