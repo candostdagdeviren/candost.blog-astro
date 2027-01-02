@@ -28,6 +28,7 @@ pnpm only — `preinstall` enforces it, and npm/yarn lockfiles are gitignored. N
 - `src/pages/` — file-based routes, roughly one index per collection, plus per-collection `rss.xml.ts` feeds.
 - `src/utils/` — small pure helpers. `getAllContent.ts` aggregates every collection for listings and feeds; `getPostUrl.ts` owns the canonical URL shape (posts live at the site root, every other collection is prefixed by its name). Both need updating when a collection is added.
 - `src/utils/getWebmentions.ts` + `webmentionFetch.ts` + `webmentionFormat.ts` — received webmentions, fetched once per build. Deliberately cannot fail a build; mentions are an enhancement, not content.
+- `src/utils/letterboxdFetch.ts` — recent films for `/logbook/`, from the public Letterboxd RSS feed. Cannot fail a build; it returns `null` when the feed is unreachable.
 - `src/remarkPlugin/` — custom remark plugins (asides, collapse, reset), wired up in `astro.config.mjs`.
 - `src/consts.ts` — site-wide config: nav, footer, `rel="me"` identity links, feature toggles.
 - `src/i18n/` — UI strings, keyed like `post.dateFormat`.

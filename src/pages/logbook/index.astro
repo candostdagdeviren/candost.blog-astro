@@ -1,0 +1,64 @@
+---
+import IndexPage from "../../layouts/IndexPage.astro";
+import { logbook } from "../../consts";
+import { fetchFilms } from "../../utils/letterboxdFetch";
+import { formatDate } from "../../utils/formatDate";
+import { safeExternalUrl } from "../../utils/webmentionFormat";
+
+const profileUrl = `https://letterboxd.com/${logbook.letterboxdUsername}/`;
+const films = await fetchFilms({
+  username: logbook.letterboxdUsername,
+  limit: logbook.listSize,
+});
+---
+
+<IndexPage
+  frontmatter={{
+    comment: false,
+    title: "Logbook",
+    description: "Films I watched recently.",
+  }}
+>
+  <h1 class="text-3xl mb-5 font-bold">Logbook.</h1>
+  <p class="mb-5">Films I watched recently.</p>
+
+  <div class="divider-horizontal"></div>
+
+  <section aria-labelledby="films">
+    <h2 id="films" class="text-xl font-bold mb-4">Recently watched</h2>
+    {films === null && <p class="mb-4">The list couldn't be loaded this time.</p>}
+    {films?.length === 0 && <p class="mb-4">Nothing logged yet.</p>}
+    {
+      films?.length > 0 && (
+        <ul class="space-y-4 mb-4">
+          {films.map((film) => {
+            const url = safeExternalUrl(film.url);
+            return (
+              <li>
+                <strong>
+                  {url ? (
+                    <a href={url} class="underline-offset-4 hover:underline hover:text-skin-active">
+                      {film.title}
+                    </a>
+                  ) : (
+                    film.title
+                  )}
+                </strong>
+                {film.year && <span> ({film.year})</span>}
+                <p class="text-sm">
+                  Watched on{" "}
+                  <time datetime={film.watchedDate}>{formatDate(new Date(film.watchedDate))}</time>
+                  {film.rating !== undefined && <span> · Rated {film.rating} out of 5</span>}
+                  {film.rewatch && <span> · Rewatch</span>}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )
+    }
+    <p class="text-sm mt-6">
+      <a href={profileUrl} class="colored-link hover:text-skin-active">See my full diary on Letterboxd</a>
+    </p>
+  </section>
+</IndexPage>
